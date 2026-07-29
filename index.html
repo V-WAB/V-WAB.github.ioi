@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>*233# · MoMo Waste Marketplace</title>
+<style>
+  :root{
+    --deep:#2E0E19; --mid:#47182A; --raise:#5C2136; --edge:#7A3049;
+    --gold:#E8B65C; --green:#35B067; --blue:#4BA3DC; --warm:#C9B3B9; --paper:#F5ECEE;
+    --ussd-bg:#EDEDED; --ussd-ink:#1A1A1A;
+    --serif:Georgia,"Times New Roman",serif;
+    --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    --mono:"Courier New",Courier,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;-webkit-text-size-adjust:100%}
+  body{background:var(--deep);color:var(--paper);font-family:var(--sans);line-height:1.5;
+       -webkit-font-smoothing:antialiased;min-height:100vh;
+       display:flex;align-items:center;justify-content:center;padding:24px 16px}
+  .wrap{width:100%;max-width:430px}
+
+  header{text-align:center;margin-bottom:20px}
+  .eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 0 6px}
+  h1{font-family:var(--serif);font-size:30px;line-height:1.15;margin:0 0 8px;font-weight:700}
+  h1 .code{color:var(--gold)}
+  .sub{color:var(--warm);font-size:14px;margin:0 auto;max-width:34ch}
+
+  .handset{background:#14060B;border:1px solid var(--edge);border-radius:22px;padding:16px 14px 20px;
+           box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .handset-bar{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;
+               color:#8A6B76;padding:2px 6px 12px;letter-spacing:.05em}
+  .screen{background:#0A0406;border-radius:8px;min-height:340px;display:flex;align-items:center;justify-content:center;padding:14px}
+  .ussd{background:var(--ussd-bg);color:var(--ussd-ink);width:100%;border-radius:4px;
+        font-family:var(--mono);font-size:13.5px;line-height:1.55;box-shadow:0 3px 10px rgba(0,0,0,.5);overflow:hidden}
+  .ussd-body{padding:14px 14px 10px;white-space:pre-wrap;min-height:180px}
+  .ussd-input{border-top:1px solid #C9C9C9;padding:9px 14px;display:flex;align-items:center;gap:8px}
+  .ussd-input input{flex:1;border:none;border-bottom:1px solid #9A9A9A;background:transparent;
+                    font-family:var(--mono);font-size:16px;padding:4px 2px;color:var(--ussd-ink);min-width:0}
+  .ussd-input input:focus{outline:none;border-bottom:2px solid #2E0E19}
+  .ussd-actions{display:flex;border-top:1px solid #C9C9C9}
+  .ussd-actions button{flex:1;background:transparent;border:none;padding:14px 4px;font-family:var(--mono);
+                       font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#1A1A1A;cursor:pointer}
+  .ussd-actions button:hover{background:#DFDFDF}
+  .ussd-actions button:focus-visible{outline:2px solid #2E0E19;outline-offset:-3px}
+  .ussd-actions button + button{border-left:1px solid #C9C9C9}
+  .ussd-actions button[disabled]{color:#9A9A9A}
+  .ussd-actions button[disabled]:hover{background:transparent}
+  .dial-hint{text-align:center;font-family:var(--mono);font-size:11.5px;color:#8A6B76;margin-top:14px;letter-spacing:.05em}
+  .dial-hint b{color:var(--gold)}
+
+  /* on a real phone, drop the phone-inside-a-phone */
+  @media(max-width:640px){
+    body{padding:18px 14px}
+    h1{font-size:26px}
+    .handset{background:transparent;border:none;border-radius:0;padding:0;box-shadow:none}
+    .handset-bar{display:none}
+    .screen{background:transparent;padding:0;min-height:0}
+    .ussd{box-shadow:0 6px 20px rgba(0,0,0,.5)}
+    .ussd-body{min-height:200px;font-size:14px}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition-duration:.01ms !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Working prototype</p>
+    <h1>Dial <span class="code">*233#</span></h1>
+    <p class="sub">Ghana's own number, to clean Ghana. No app, no data bundle, no smartphone required.</p>
+  </header>
+
+  <div class="handset">
+    <div class="handset-bar"><span>MTN GH</span><span>&#9646;&#9646;&#9646;&#9647; 09:41</span></div>
+    <div class="screen">
+      <div class="ussd">
+        <div class="ussd-body" id="ussdBody" aria-live="polite"></div>
+        <div class="ussd-input" id="ussdInputWrap">
+          <span>&gt;</span>
+          <input id="ussdInput" inputmode="text" autocomplete="off" aria-label="Your reply">
+        </div>
+        <div class="ussd-actions">
+          <button id="btnSend">SEND</button>
+          <button id="btnCancel">CANCEL</button>
+        </div>
+      </div>
+    </div>
+    <p class="dial-hint" id="dialHint">Press <b>SEND</b> to dial <b>*233#</b></p>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+/* ---------- model ---------- */
+var RATE={blue:{total:.70,hh:.45,rider:.25,label:'Blue \u00b7 recyclables'},
+          green:{total:.12,hh:.07,rider:.05,label:'Green \u00b7 organics'}};
+var SPOTS=['Alogboshie, near the footbridge','Christian Village, Lane 3','Dome Pillar Two'];
+var RIDERS=['Kwame A.','Abena O.','Yaw M.','Adjoa T.'];
+var tot={kg:0,hh:0,rider:0,trips:0};
+var lastSpot=null;
+
+var body=$('ussdBody'), input=$('ussdInput'), wrap=$('ussdInputWrap'),
+    send=$('btnSend'), cancel=$('btnCancel'), hint=$('dialHint');
+
+var state='idle', pick={}, busy=false, timers=[], me=null, online=false, job=null;
+
+function paint(t){body.textContent=t;}
+function showInput(on){wrap.style.display=on?'flex':'none';if(on)input.value='';}
+function after(ms,fn){timers.push(setTimeout(fn,ms));}
+function ref(){return 'WM'+(4000+Math.floor(Math.random()*5999));}
+function money(n){return 'GH\u00a2'+n.toFixed(2);}
+function settle(bin,kg){
+  var R=RATE[bin], hh=Math.round(kg*R.hh*100)/100, rd=Math.round(kg*R.rider*100)/100;
+  tot.kg+=kg; tot.hh+=hh; tot.rider+=rd; tot.trips+=1;
+  return {hh:hh,rd:rd};
+}
+
+/* ---------- screens ---------- */
+var S={
+ idle:"*233#\n\nPress SEND to dial.",
+ main:"WASTE MARKETPLACE\n*233#\n\n1. I have waste\n2. I am a collector\n\n0. Exit",
+ hh:"1. Request a pickup\n2. My earnings\n\n0. Back",
+ bin:"Which bin is full?\n\n1. Blue  (plastics, sachets)\n2. Green (food, peels)\n\n0. Back",
+ where:function(){return "Pickup point\n\n1. "+SPOTS[0]+"\n2. "+SPOTS[1]+"\n3. "+SPOTS[2]+"\n\n0. Back";},
+ confirm:function(){return "Confirm request\n\nBin:   "+RATE[pick.bin].label+"\nWhere: "+pick.spot+
+   "\nRate:  "+money(RATE[pick.bin].total)+" per kg\n\n1. Send request\n0. Back";},
+ hhEarn:function(){return "My earnings\n\nCollections: "+tot.trips+"\nDiverted:    "+tot.kg.toFixed(1)+
+   " kg\nPaid to you: "+money(tot.hh)+"\n\n0. Back";},
+ colReg:"COLLECTOR SIGN-IN\n\nEnter the number on your\nassembly sticker.\n\ne.g. GEMA-0147\n\n0. Back",
+ colMenu:function(){return "Welcome, "+me.name+"\n"+me.assembly+" \u00b7 "+me.id+"\n\nStatus: "+
+   (online?"ONLINE":"OFFLINE")+"\n\n1. "+(online?"Go offline":"Go online")+"\n2. My earnings today\n\n0. Back";},
+ colEarn:function(){return "Today\n\nJobs done:   "+tot.trips+"\nCollected:   "+tot.kg.toFixed(1)+
+   " kg\nEarned:      "+money(tot.rider)+"\n\nPaid straight to your\nMoMo wallet.\n\n0. Back";}
+};
+
+function go(s){
+  state=s;
+  if(s==='idle'){paint(S.idle);showInput(false);hint.innerHTML='Press <b>SEND</b> to dial <b>*233#</b>';}
+  else if(s==='main'){paint(S.main);showInput(true);hint.textContent='Reply with a number, then SEND';}
+  else if(s==='hh'){paint(S.hh);showInput(true);}
+  else if(s==='bin'){paint(S.bin);showInput(true);}
+  else if(s==='where'){paint(S.where());showInput(true);}
+  else if(s==='confirm'){paint(S.confirm());showInput(true);}
+  else if(s==='hhEarn'){paint(S.hhEarn());showInput(true);}
+  else if(s==='colReg'){paint(S.colReg);showInput(true);}
+  else if(s==='colMenu'){paint(S.colMenu());showInput(true);}
+  else if(s==='colEarn'){paint(S.colEarn());showInput(true);}
+}
+
+/* ---------- household: request a pickup ---------- */
+function dispatch(){
+  busy=true; showInput(false); send.disabled=true;
+  var rider=RIDERS[Math.floor(Math.random()*RIDERS.length)], r=ref(),
+      mins=2+Math.floor(Math.random()*6);
+  lastSpot=pick.spot;
+  paint("Request sent.\n\nRef:   "+r+"\nComing: "+rider+"\nETA:    "+mins+" minutes\n\nYou will get an SMS when\nyour waste is weighed.");
+  hint.textContent='Request '+r+' in progress\u2026';
+  after(3500,function(){
+    var kg=Math.round((3+Math.random()*9)*10)/10;
+    var p=settle(pick.bin,kg);
+    after(850,function(){
+      paint("Complete.\n\n"+kg.toFixed(1)+" kg collected.\n"+money(p.hh)+" is in your wallet.\n\nThat is "+kg.toFixed(1)+
+            " kg that did not\ngo into the drain.\n\nPress SEND to start again.");
+      hint.innerHTML='Press <b>SEND</b> to run it again';
+      busy=false; send.disabled=false; state='done';
+    });
+  });
+}
+
+/* ---------- collector: take a job ---------- */
+function offerJob(){
+  var bin=Math.random()<0.65?'blue':'green';
+  var spot=lastSpot||SPOTS[Math.floor(Math.random()*SPOTS.length)];
+  job={bin:bin,spot:spot,ref:ref(),mins:2+Math.floor(Math.random()*6)};
+  paint("NEW REQUEST\n\nRef:   "+job.ref+"\nBin:   "+RATE[bin].label+"\nWhere: "+spot+"\nAway:  "+job.mins+" minutes\n\n1. Accept\n2. Decline");
+  showInput(true); send.disabled=false;
+  hint.textContent='A household is waiting';
+  state='colJob';
+}
+function runJob(){
+  busy=true; showInput(false); send.disabled=true;
+  paint("Accepted.\n\nThe household has been\ntold you are coming.\n\nRef: "+job.ref);
+  after(1600,function(){
+    paint("Collected.\n\nTake it to the hub to be\nweighed. Do not mix the\nstreams. Mixed loads are\npaid at the lower rate.");
+  });
+  after(3400,function(){
+    var kg=Math.round((3+Math.random()*9)*10)/10;
+    var p=settle(job.bin,kg);
+    after(850,function(){
+      paint("Paid.\n\nWeight:    "+kg.toFixed(1)+" kg\nYour share: "+money(p.rd)+"\n\nAlready in your MoMo\nwallet. No waiting for\nan invoice.\n\nPress SEND for the next job.");
+      hint.innerHTML='Press <b>SEND</b> for another job';
+      busy=false; send.disabled=false; state='colDone';
+    });
+  });
+}
+
+/* ---------- input handling ---------- */
+function submit(){
+  if(busy) return;
+  if(state==='idle'){go('main');return;}
+  if(state==='done'){go('hh');return;}
+  if(state==='colDone'){offerJob();return;}
+  var v=input.value.trim();
+
+  if(state==='main'){
+    if(v==='1'){go('hh');}
+    else if(v==='2'){ me?go('colMenu'):go('colReg'); }
+    else if(v==='0'){go('idle');}
+    else{input.value='';}
+    return;
+  }
+  if(state==='hh'){
+    if(v==='1'){go('bin');} else if(v==='2'){go('hhEarn');}
+    else if(v==='0'){go('main');} else{input.value='';}
+    return;
+  }
+  if(state==='bin'){
+    if(v==='1'){pick.bin='blue';go('where');}
+    else if(v==='2'){pick.bin='green';go('where');}
+    else if(v==='0'){go('hh');} else{input.value='';}
+    return;
+  }
+  if(state==='where'){
+    if(v==='1'||v==='2'||v==='3'){pick.spot=SPOTS[+v-1];go('confirm');}
+    else if(v==='0'){go('bin');} else{input.value='';}
+    return;
+  }
+  if(state==='confirm'){
+    if(v==='1'){dispatch();} else if(v==='0'){go('where');} else{input.value='';}
+    return;
+  }
+  if(state==='hhEarn'){go('hh');return;}
+
+  if(state==='colReg'){
+    if(v==='0'){go('main');return;}
+    if(v.length<3){paint(S.colReg+"\n\nThat number is too short.");input.value='';return;}
+    me={id:v.toUpperCase(),name:RIDERS[Math.floor(Math.random()*RIDERS.length)],
+        assembly:(/^GEMA/i.test(v)?'Ga East Municipal':'Okaikwei North Municipal')};
+    paint("Sticker recognised.\n\n"+me.name+"\n"+me.assembly+"\nID: "+me.id+
+          "\n\nYou registered with your\nassembly. Nothing more to\nfill in.\n\nPress SEND to continue.");
+    showInput(false); state='colWelcome';
+    return;
+  }
+  if(state==='colMenu'){
+    if(v==='1'){
+      online=!online;
+      if(online){
+        paint("You are online.\n\nWaiting for a request\nnearby\u2026");
+        showInput(false); send.disabled=true; state='colWait';
+        hint.textContent='Listening for requests\u2026';
+        after(2200,function(){send.disabled=false;offerJob();});
+      } else { go('colMenu'); }
+    }
+    else if(v==='2'){go('colEarn');}
+    else if(v==='0'){go('main');}
+    else{input.value='';}
+    return;
+  }
+  if(state==='colEarn'){go('colMenu');return;}
+  if(state==='colJob'){
+    if(v==='1'){runJob();}
+    else if(v==='2'){paint("Declined.\n\nPassed to the next\ncollector nearby.\n\nPress SEND to wait for\nanother request.");showInput(false);state='colDone';}
+    else{input.value='';}
+    return;
+  }
+}
+send.addEventListener('click',function(){
+  if(state==='colWelcome'){go('colMenu');return;}
+  submit();
+});
+input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send.click();}});
+cancel.addEventListener('click',function(){
+  timers.forEach(clearTimeout);timers=[];busy=false;online=false;job=null;send.disabled=false;go('idle');
+});
+
+go('idle');
+})();
+</script>
+</body>
+</html>
